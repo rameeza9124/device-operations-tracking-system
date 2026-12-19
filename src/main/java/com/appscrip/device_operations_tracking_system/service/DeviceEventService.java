@@ -1,8 +1,8 @@
 package com.appscrip.device_operations_tracking_system.service;
-
 import com.appscrip.device_operations_tracking_system.dto.DeviceEventRequest;
 import com.appscrip.device_operations_tracking_system.entity.DeviceEntity;
 import com.appscrip.device_operations_tracking_system.entity.DeviceEventEntity;
+import com.appscrip.device_operations_tracking_system.entity.RuleEntity;
 import com.appscrip.device_operations_tracking_system.repository.DeviceEventRepository;
 import com.appscrip.device_operations_tracking_system.repository.DeviceRepository;
 import org.springframework.stereotype.Service;
@@ -13,9 +13,11 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
 import com.appscrip.device_operations_tracking_system.exception.DuplicateEventException;
 import com.appscrip.device_operations_tracking_system.exception.DeviceNotFoundException;
+
 
 @Service
 public class DeviceEventService {
@@ -24,13 +26,17 @@ public class DeviceEventService {
 
     private final ObjectMapper objectMapper;
 
+    private final RuleEvaluationService ruleEvaluationService;
+
     public DeviceEventService(
 
             DeviceEventRepository deviceEventRepository,
-            DeviceRepository deviceRepository, ObjectMapper objectMapper) {
+            DeviceRepository deviceRepository, ObjectMapper objectMapper,
+            RuleEvaluationService ruleEvaluationService) {
         this.deviceEventRepository = deviceEventRepository;
         this.deviceRepository = deviceRepository;
         this.objectMapper = objectMapper;
+        this.ruleEvaluationService = ruleEvaluationService;
     }
     @Transactional
     public void receiveEvent(DeviceEventRequest request) throws JacksonException {
@@ -63,6 +69,12 @@ public class DeviceEventService {
         device.setStatus("ONLINE");
 
         deviceRepository.save(device);
+
+        List<RuleEntity> triggeredRules =
+                ruleEvaluationService.evaluateRules(
+                        request.getEventType(),
+                        request.getPayload()
+                );
     }
 
 }
