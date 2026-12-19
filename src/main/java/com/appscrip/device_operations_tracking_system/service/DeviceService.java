@@ -3,13 +3,11 @@ package com.appscrip.device_operations_tracking_system.service;
 
 import com.appscrip.device_operations_tracking_system.dto.CreateDeviceRequest;
 import com.appscrip.device_operations_tracking_system.dto.UpdateDeviceRequest;
-import com.appscrip.device_operations_tracking_system.service.RuleEvaluationService;
 import com.appscrip.device_operations_tracking_system.entity.DeviceEntity;
 import com.appscrip.device_operations_tracking_system.repository.DeviceRepository;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
-import java.util.Optional;
 import com.appscrip.device_operations_tracking_system.exception.DeviceAlreadyExistsException;
 
 @Service
@@ -22,18 +20,6 @@ public class DeviceService {
         this.deviceRepository = deviceRepository;
         this.ruleEvaluationService = ruleEvaluationService;
     }
-
-//    public DeviceEntity registerDevice(DeviceEntity deviceEntity) {
-//
-//        Optional<DeviceEntity> existingDevice =
-//                deviceRepository.findByDeviceCode(deviceEntity.getDeviceCode());
-//
-//        if (existingDevice.isPresent()) {
-//            throw new DeviceAlreadyExistsException("Device already exists");
-//        }
-//
-//        return deviceRepository.save(deviceEntity);
-//    }
 
     public DeviceEntity registerDevice(CreateDeviceRequest request) {
 

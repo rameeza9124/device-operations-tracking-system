@@ -23,20 +23,20 @@ import com.appscrip.device_operations_tracking_system.exception.DeviceNotFoundEx
 public class DeviceEventService {
     private final DeviceEventRepository deviceEventRepository;
     private final DeviceRepository deviceRepository;
-
     private final ObjectMapper objectMapper;
-
     private final RuleEvaluationService ruleEvaluationService;
+    private final IncidentService incidentService;
 
     public DeviceEventService(
 
             DeviceEventRepository deviceEventRepository,
             DeviceRepository deviceRepository, ObjectMapper objectMapper,
-            RuleEvaluationService ruleEvaluationService) {
+            RuleEvaluationService ruleEvaluationService, IncidentService incidentService) {
         this.deviceEventRepository = deviceEventRepository;
         this.deviceRepository = deviceRepository;
         this.objectMapper = objectMapper;
         this.ruleEvaluationService = ruleEvaluationService;
+        this.incidentService = incidentService;
     }
     @Transactional
     public void receiveEvent(DeviceEventRequest request) throws JacksonException {
@@ -75,6 +75,13 @@ public class DeviceEventService {
                         request.getEventType(),
                         request.getPayload()
                 );
+        for (RuleEntity rule : triggeredRules) {
+            incidentService.createOrUpdateIncident(
+                    device,
+                    rule,
+                    event
+            );
+        }
     }
 
 }

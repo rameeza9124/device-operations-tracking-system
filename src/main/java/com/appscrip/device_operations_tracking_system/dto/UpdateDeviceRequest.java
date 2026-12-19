@@ -12,8 +12,6 @@ public class UpdateDeviceRequest {
 
     public UpdateDeviceRequest() {}
 
-    // getters and setters
-
     public String getDeviceName() {
         return deviceName;
     }
