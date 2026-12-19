@@ -31,4 +31,18 @@ public class GlobalExceptionHandler{
                 .status(HttpStatus.BAD_REQUEST)
                 .body(errorMessage);
     }
+
+    @ExceptionHandler(DuplicateEventException.class)
+    public ResponseEntity<String> handleDuplicateEvent(DuplicateEventException ex) {
+        return ResponseEntity
+                .status(HttpStatus.CONFLICT)
+                .body(ex.getMessage());
+    }
+
+    @ExceptionHandler(DeviceNotFoundException.class)
+    public ResponseEntity<String> handleDeviceNotFound(DeviceNotFoundException ex) {
+        return ResponseEntity
+                .status(HttpStatus.NOT_FOUND)
+                .body(ex.getMessage());
+    }
 }

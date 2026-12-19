@@ -1,0 +1,68 @@
+package com.appscrip.device_operations_tracking_system.service;
+
+import com.appscrip.device_operations_tracking_system.dto.DeviceEventRequest;
+import com.appscrip.device_operations_tracking_system.entity.DeviceEntity;
+import com.appscrip.device_operations_tracking_system.entity.DeviceEventEntity;
+import com.appscrip.device_operations_tracking_system.repository.DeviceEventRepository;
+import com.appscrip.device_operations_tracking_system.repository.DeviceRepository;
+import org.springframework.stereotype.Service;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import org.springframework.dao.DataIntegrityViolationException;
+
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.LocalDateTime;
+
+import com.appscrip.device_operations_tracking_system.exception.DuplicateEventException;
+import com.appscrip.device_operations_tracking_system.exception.DeviceNotFoundException;
+
+@Service
+public class DeviceEventService {
+    private final DeviceEventRepository deviceEventRepository;
+    private final DeviceRepository deviceRepository;
+
+    private final ObjectMapper objectMapper;
+
+    public DeviceEventService(
+
+            DeviceEventRepository deviceEventRepository,
+            DeviceRepository deviceRepository, ObjectMapper objectMapper) {
+        this.deviceEventRepository = deviceEventRepository;
+        this.deviceRepository = deviceRepository;
+        this.objectMapper = objectMapper;
+    }
+    @Transactional
+    public void receiveEvent(DeviceEventRequest request) throws JacksonException {
+
+        if (deviceEventRepository.existsByEventId(request.getEventId())) {
+            throw new DuplicateEventException("Duplicate event received");
+        }
+
+        DeviceEntity device = deviceRepository.findByDeviceCode(request.getDeviceCode())
+                .orElseThrow(() -> new DeviceNotFoundException("Device not found"));
+
+        DeviceEventEntity event = new DeviceEventEntity();
+
+        LocalDateTime receivedTime = LocalDateTime.now();
+
+        event.setEventId(request.getEventId());
+        event.setDevice(device);
+        event.setEventType(request.getEventType());
+        event.setPayload(objectMapper.writeValueAsString(request.getPayload()));
+        event.setEventTimestamp(request.getEventTimestamp());
+        event.setReceivedAt(receivedTime);
+
+        try {
+            deviceEventRepository.saveAndFlush(event);
+        } catch (DataIntegrityViolationException ex) {
+            throw new DuplicateEventException("Duplicate event received");
+        }
+
+        device.setLastContactAt(receivedTime);
+        device.setStatus("ONLINE");
+
+        deviceRepository.save(device);
+    }
+
+}
