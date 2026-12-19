@@ -27,7 +27,7 @@ public class RuleEntity {
     @Column(nullable = false)
     private Boolean enabled;
 
-    @Column(nullable = false)
+    @Column(nullable = true)
     private String fieldName;
 
     public RuleEntity() {

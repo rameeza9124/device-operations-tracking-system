@@ -67,6 +67,7 @@ public class DeviceEventService {
 
         device.setLastContactAt(receivedTime);
         device.setStatus("ONLINE");
+        incidentService.resolveInactivityIncidents(device);
 
         deviceRepository.save(device);
 

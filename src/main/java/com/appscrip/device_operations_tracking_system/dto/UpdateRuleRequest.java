@@ -22,7 +22,6 @@ public class UpdateRuleRequest {
     @NotNull
     private Boolean enabled;
 
-    @NotBlank
     private String fieldName;
 
     public UpdateRuleRequest() {

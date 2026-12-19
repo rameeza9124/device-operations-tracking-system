@@ -1,6 +1,7 @@
 package com.appscrip.device_operations_tracking_system.service;
 
 import com.appscrip.device_operations_tracking_system.repository.IncidentRepository;
+import com.appscrip.device_operations_tracking_system.repository.RuleRepository;
 import org.springframework.stereotype.Service;
 import com.appscrip.device_operations_tracking_system.entity.DeviceEntity;
 import com.appscrip.device_operations_tracking_system.entity.DeviceEventEntity;
@@ -15,9 +16,11 @@ import java.util.Optional;
 public class IncidentService {
 
     private final IncidentRepository incidentRepository;
+    private final RuleRepository ruleRepository;
 
-    public IncidentService(IncidentRepository incidentRepository) {
+    public IncidentService(IncidentRepository incidentRepository, RuleRepository ruleRepository) {
         this.incidentRepository = incidentRepository;
+        this.ruleRepository = ruleRepository;
     }
 
     public IncidentEntity createOrUpdateIncident(
@@ -144,5 +147,55 @@ public class IncidentService {
         return dto;
     }
 
+    public void createInactivityIncident(DeviceEntity device, RuleEntity rule) {
+
+        Optional<IncidentEntity> existingIncident =
+                incidentRepository.findByDeviceAndRuleAndStatusNot(
+                        device, rule, "RESOLVED"
+                );
+
+        if (existingIncident.isPresent()) {
+            return;
+        }
+
+        IncidentEntity incident = new IncidentEntity();
+
+        incident.setDevice(device);
+        incident.setRule(rule);
+        incident.setFirstEvent(null);
+        incident.setLatestEvent(null);
+        incident.setStatus("OPEN");
+        incident.setSeverity(rule.getSeverity());
+        incident.setOccurrenceCount(1);
+        incident.setCreatedAt(LocalDateTime.now());
+        incident.setUpdatedAt(LocalDateTime.now());
+
+        incidentRepository.save(incident);
+    }
+
+    public void resolveInactivityIncidents(DeviceEntity device) {
+
+        List<RuleEntity> inactivityRules =
+                ruleRepository.findByConditionTypeAndEnabledTrue("NO_REPORT");
+
+        for (RuleEntity rule : inactivityRules) {
+
+            Optional<IncidentEntity> existingIncident =
+                    incidentRepository.findByDeviceAndRuleAndStatusNot(
+                            device, rule, "RESOLVED"
+                    );
+
+            if (existingIncident.isPresent()) {
+
+                IncidentEntity incident = existingIncident.get();
+
+                incident.setStatus("RESOLVED");
+                incident.setResolvedAt(LocalDateTime.now());
+                incident.setUpdatedAt(LocalDateTime.now());
+
+                incidentRepository.save(incident);
+            }
+        }
+    }
 
 }

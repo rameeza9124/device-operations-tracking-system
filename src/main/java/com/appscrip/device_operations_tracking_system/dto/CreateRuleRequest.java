@@ -22,7 +22,6 @@ public class CreateRuleRequest {
     @NotNull
     private Boolean enabled;
 
-    @NotBlank
     private String fieldName;
 
     public CreateRuleRequest() {

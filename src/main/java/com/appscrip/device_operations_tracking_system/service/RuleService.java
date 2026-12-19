@@ -20,35 +20,23 @@ public class RuleService {
 
         String condition = request.getConditionType();
 
-        if (!condition.equals("GREATER_THAN")
-                && !condition.equals("LESS_THAN")
-                && !condition.equals("NO_REPORT")) {
-            throw new IllegalArgumentException("Invalid condition type");
-        }
-
-        if (condition.equals("GREATER_THAN") || condition.equals("LESS_THAN")) {
-            if (request.getThreshold() == null) {
-                throw new IllegalArgumentException("Threshold is required");
-            }
-        }
-
-        if (condition.equals("NO_REPORT")) {
-            if (request.getDurationSeconds() == null
-                    || request.getDurationSeconds() <= 0) {
-                throw new IllegalArgumentException("Valid duration is required");
-            }
-        }
+        validateRuleConfiguration(
+                request.getConditionType(),
+                request.getFieldName(),
+                request.getThreshold(),
+                request.getDurationSeconds()
+        );
 
         RuleEntity rule = new RuleEntity();
 
         rule.setRuleName(request.getRuleName());
         rule.setEventType(request.getEventType());
         rule.setConditionType(request.getConditionType());
-        rule.setThreshold(request.getThreshold());
-        rule.setDurationSeconds(request.getDurationSeconds());
+        rule.setThreshold(condition.equals("NO_REPORT") ? null : request.getThreshold());
+        rule.setDurationSeconds(condition.equals("NO_REPORT") ? request.getDurationSeconds() : null);
         rule.setSeverity(request.getSeverity());
         rule.setEnabled(request.getEnabled());
-        rule.setFieldName(request.getFieldName());
+        rule.setFieldName(condition.equals("NO_REPORT") ? null : request.getFieldName());
 
         return ruleRepository.save(rule);
     }
@@ -68,33 +56,21 @@ public class RuleService {
 
         String condition = request.getConditionType();
 
-        if (!condition.equals("GREATER_THAN")
-                && !condition.equals("LESS_THAN")
-                && !condition.equals("NO_REPORT")) {
-            throw new IllegalArgumentException("Invalid condition type");
-        }
-
-        if (condition.equals("GREATER_THAN") || condition.equals("LESS_THAN")) {
-            if (request.getThreshold() == null) {
-                throw new IllegalArgumentException("Threshold is required");
-            }
-        }
-
-        if (condition.equals("NO_REPORT")) {
-            if (request.getDurationSeconds() == null
-                    || request.getDurationSeconds() <= 0) {
-                throw new IllegalArgumentException("Valid duration is required");
-            }
-        }
+        validateRuleConfiguration(
+                request.getConditionType(),
+                request.getFieldName(),
+                request.getThreshold(),
+                request.getDurationSeconds()
+        );
 
         rule.setRuleName(request.getRuleName());
         rule.setEventType(request.getEventType());
         rule.setConditionType(request.getConditionType());
-        rule.setThreshold(request.getThreshold());
-        rule.setDurationSeconds(request.getDurationSeconds());
+        rule.setThreshold(condition.equals("NO_REPORT") ? null : request.getThreshold());
+        rule.setDurationSeconds(condition.equals("NO_REPORT") ? request.getDurationSeconds() : null);
         rule.setSeverity(request.getSeverity());
         rule.setEnabled(request.getEnabled());
-        rule.setFieldName(request.getFieldName());
+        rule.setFieldName(condition.equals("NO_REPORT") ? null : request.getFieldName());
 
         return ruleRepository.save(rule);
     }
@@ -104,5 +80,36 @@ public class RuleService {
                 .orElseThrow(() -> new RuntimeException("Rule not found"));
 
         ruleRepository.delete(rule);
+    }
+
+    private void validateRuleConfiguration(
+            String condition,
+            String fieldName,
+            Double threshold,
+            Integer durationSeconds) {
+
+        if (!condition.equals("GREATER_THAN")
+                && !condition.equals("LESS_THAN")
+                && !condition.equals("NO_REPORT")) {
+            throw new IllegalArgumentException("Invalid condition type");
+        }
+
+        if (condition.equals("GREATER_THAN")
+                || condition.equals("LESS_THAN")) {
+
+            if (fieldName == null || fieldName.isBlank()) {
+                throw new IllegalArgumentException("Field name is required");
+            }
+
+            if (threshold == null) {
+                throw new IllegalArgumentException("Threshold is required");
+            }
+        }
+
+        if (condition.equals("NO_REPORT")) {
+            if (durationSeconds == null || durationSeconds <= 0) {
+                throw new IllegalArgumentException("Valid duration is required");
+            }
+        }
     }
 }
