@@ -1,4 +1,3 @@
-
 import { useLocation } from 'react-router-dom'
 
 const pageTitles = {
@@ -14,21 +13,22 @@ export default function Topbar() {
     const pageTitle = pageTitles[location.pathname] || 'Dashboard'
 
     return (
-        <header className="h-20 bg-white border-b border-slate-200 flex items-center justify-between px-8">
-            <div>
-                <h2 className="text-xl font-semibold text-slate-800">
+        <header className="sticky top-0 z-10 h-20 bg-white/80 backdrop-blur border-b border-slate-200 flex items-center justify-between px-4 sm:px-6 lg:px-8">
+            <div className="min-w-0">
+                <h2 className="truncate text-xl font-semibold text-slate-800">
                     {pageTitle}
                 </h2>
-                <p className="text-sm text-slate-500">
+                <p className="hidden sm:block text-sm text-slate-500">
                     Device Operations Monitoring Platform
                 </p>
             </div>
 
-            <div className="flex items-center gap-3">
-                <span className="h-2.5 w-2.5 rounded-full bg-green-500"></span>
-                <span className="text-sm text-slate-600">
-          System Connected
-        </span>
+            <div className="flex items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1.5">
+                <span className="relative flex h-2.5 w-2.5">
+                    <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
+                    <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-emerald-500" />
+                </span>
+                <span className="text-sm font-medium text-emerald-700">System Connected</span>
             </div>
         </header>
     )
