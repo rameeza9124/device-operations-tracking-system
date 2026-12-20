@@ -1,10 +1,10 @@
-import { connectWebSocket } from '../services/websocketService'
 import { useEffect, useState } from 'react'
 import { getAllDevices } from '../services/deviceService'
 import { getAllIncidents } from '../services/incidentService'
 import { getAllEvents } from '../services/eventService'
 import Badge from '../components/Badge'
-import { Loading, ErrorBox, EmptyState, PageHeader } from '../components/Feedback.jsx'
+import { Loading, EmptyState, PageHeader } from '../components/Feedback.jsx'
+import { useBackendConnection } from '../context/BackendConnectionContext'
 
 const icon = (d) => (
     <svg className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.8">
@@ -17,6 +17,12 @@ const formatDate = (value) => (value ? new Date(value).toLocaleString() : '—')
 const thClass = 'px-4 py-3 text-xs font-semibold uppercase tracking-wider text-slate-500'
 
 export default function Dashboard() {
+    const {
+        backendConnected,
+        eventUpdate,
+        deviceUpdate,
+        incidentUpdate
+    } = useBackendConnection()
     const [devices, setDevices] = useState([])
     const [incidents, setIncidents] = useState([])
     const [events, setEvents] = useState([])
@@ -46,52 +52,146 @@ export default function Dashboard() {
         fetchDashboardData()
     }, [])
 
+    // Handle incoming event updates
     useEffect(() => {
-        const client = connectWebSocket({
+        if (!eventUpdate) return
 
-            onEvent: (newEvent) => {
-                setEvents((previousEvents) => [
-                    newEvent,
-                    ...previousEvents.filter(
-                        event => event.eventId !== newEvent.eventId
-                    )
-                ])
-            },
+        setEvents(previous => [
+            eventUpdate,
+            ...previous.filter(event => event.eventId !== eventUpdate.eventId)
+        ])
+    }, [eventUpdate])
 
-            onDeviceUpdate: (updatedDevice) => {
-                setDevices((previousDevices) =>
-                    previousDevices.map(device =>
-                        device.id === updatedDevice.id
-                            ? updatedDevice
-                            : device
-                    )
+// Handle incoming device updates
+    useEffect(() => {
+        if (!deviceUpdate) return
+
+        setDevices(previous =>
+            previous.map(device =>
+                device.id === deviceUpdate.id ? deviceUpdate : device
+            )
+        )
+    }, [deviceUpdate])
+
+// Handle incoming incident updates
+    useEffect(() => {
+        if (!incidentUpdate) return
+
+        setIncidents(previous => {
+            const exists = previous.some(
+                incident => incident.incidentId === incidentUpdate.incidentId
+            )
+
+            if (exists) {
+                return previous.map(incident =>
+                    incident.incidentId === incidentUpdate.incidentId
+                        ? incidentUpdate
+                        : incident
                 )
-            },
-
-            onIncidentUpdate: (updatedIncident) => {
-                setIncidents((previousIncidents) => {
-                    const exists = previousIncidents.some(
-                        incident =>
-                            incident.incidentId === updatedIncident.incidentId
-                    )
-
-                    if (exists) {
-                        return previousIncidents.map(incident =>
-                            incident.incidentId === updatedIncident.incidentId
-                                ? updatedIncident
-                                : incident
-                        )
-                    }
-
-                    return [updatedIncident, ...previousIncidents]
-                })
             }
-        })
 
-        return () => {
-            client.deactivate()
+            return [incidentUpdate, ...previous]
+        })
+    }, [incidentUpdate])
+
+    useEffect(() => {
+        if (!backendConnected) {
+            setError('Backend connection lost. Waiting for reconnection...')
+            return
         }
-    }, [])
+
+        const refreshDashboard = async () => {
+            try {
+                const [deviceData, incidentData, eventData] = await Promise.all([
+                    getAllDevices(),
+                    getAllIncidents(),
+                    getAllEvents()
+                ])
+
+                setDevices(deviceData)
+                setIncidents(incidentData)
+                setEvents(eventData)
+                setError('')
+            } catch (err) {
+                console.error('Dashboard refresh failed:', err)
+                setError('Unable to refresh dashboard data. Backend may be unavailable.')
+            }
+        }
+
+        refreshDashboard()
+    }, [backendConnected])
+
+    // useEffect(() => {
+    //     const client = connectWebSocket({
+    //
+    //         onEvent: (newEvent) => {
+    //             setEvents((previousEvents) => [
+    //                 newEvent,
+    //                 ...previousEvents.filter(
+    //                     event => event.eventId !== newEvent.eventId
+    //                 )
+    //             ])
+    //         },
+    //
+    //         onDeviceUpdate: (updatedDevice) => {
+    //             setDevices((previousDevices) =>
+    //                 previousDevices.map(device =>
+    //                     device.id === updatedDevice.id
+    //                         ? updatedDevice
+    //                         : device
+    //                 )
+    //             )
+    //         },
+    //
+    //         onIncidentUpdate: (updatedIncident) => {
+    //             setIncidents((previousIncidents) => {
+    //                 const exists = previousIncidents.some(
+    //                     incident =>
+    //                         incident.incidentId === updatedIncident.incidentId
+    //                 )
+    //
+    //                 if (exists) {
+    //                     return previousIncidents.map(incident =>
+    //                         incident.incidentId === updatedIncident.incidentId
+    //                             ? updatedIncident
+    //                             : incident
+    //                     )
+    //                 }
+    //
+    //                 return [updatedIncident, ...previousIncidents]
+    //             })
+    //         },
+    //
+    //         onConnectionChange: async (connected) => {
+    //             setBackendConnected(connected)
+    //
+    //             if (!connected) {
+    //                 setError('Backend connection lost. Waiting for reconnection...')
+    //                 return
+    //             }
+    //
+    //             try {
+    //                 const [deviceData, incidentData, eventData] = await Promise.all([
+    //                     getAllDevices(),
+    //                     getAllIncidents(),
+    //                     getAllEvents()
+    //                 ])
+    //
+    //                 setDevices(deviceData)
+    //                 setIncidents(incidentData)
+    //                 setEvents(eventData)
+    //                 setError('')
+    //             } catch (err) {
+    //                 console.error('Dashboard refresh failed:', err)
+    //                 setError('Unable to refresh dashboard data. Backend may be unavailable.')
+    //             }
+    //         }
+    //     })
+    //
+    //     return () => {
+    //         client.deactivate()
+    //     }
+    // }, [])
 
     const totalDevices = devices.length
     const onlineDevices = devices.filter(
@@ -147,7 +247,6 @@ export default function Dashboard() {
     const recentIncidents = incidents.slice(0, 5)
 
     if (loading) return <Loading label="Loading dashboard..." />
-    if (error) return <ErrorBox message={error} />
 
     return (
         <div className="w-full space-y-8">
@@ -157,6 +256,17 @@ export default function Dashboard() {
                 title="Operations Overview"
                 subtitle="Monitor your devices and system activity."
             />
+            {error && (
+                <div className="rounded-xl border border-red-200 bg-red-50 px-5 py-4">
+                    <p className="font-semibold text-red-800">
+                        Unable to load dashboard data
+                    </p>
+                    <p className="mt-1 text-sm text-red-700">
+                        The backend may be unavailable. The dashboard will retry
+                        automatically when the connection is restored.
+                    </p>
+                </div>
+            )}
 
             {/* Statistics Cards */}
             <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5">

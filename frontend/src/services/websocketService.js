@@ -4,7 +4,8 @@ import { Client } from '@stomp/stompjs'
 export const connectWebSocket = ({
                                      onEvent,
                                      onDeviceUpdate,
-                                     onIncidentUpdate
+                                     onIncidentUpdate,
+                                     onConnectionChange
                                  }) => {
     const client = new Client({
         brokerURL: 'ws://localhost:8080/ws',
@@ -12,6 +13,8 @@ export const connectWebSocket = ({
 
         onConnect: () => {
             console.log('WebSocket connected')
+
+            onConnectionChange?.(true)
 
             client.subscribe('/topic/events', (message) => {
                 onEvent?.(JSON.parse(message.body))
@@ -24,6 +27,15 @@ export const connectWebSocket = ({
             client.subscribe('/topic/incidents', (message) => {
                 onIncidentUpdate?.(JSON.parse(message.body))
             })
+        },
+
+        onDisconnect: () => {
+            onConnectionChange?.(false)
+        },
+
+        onWebSocketClose: () => {
+            console.log('WebSocket connection closed')
+            onConnectionChange?.(false)
         },
 
         onStompError: (frame) => {
