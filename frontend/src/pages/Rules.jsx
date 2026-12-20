@@ -1,4 +1,3 @@
-
 import { useEffect, useState } from 'react'
 import {
     getAllRules,
@@ -25,6 +24,13 @@ const initialFormData = {
     severity: 'CRITICAL',
     enabled: true
 }
+
+const inputClass =
+    'w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 shadow-sm transition focus:border-indigo-500 focus:outline-none focus:ring-4 focus:ring-indigo-500/15'
+
+const labelClass = 'mb-1.5 block text-sm font-medium text-slate-700'
+
+const thClass = 'px-6 py-3 text-xs font-semibold uppercase tracking-wider text-slate-500'
 
 export default function Rules() {
     const [rules, setRules] = useState([])
@@ -173,7 +179,7 @@ export default function Rules() {
     const renderFormFields = () => (
         <>
             <div>
-                <label className="mb-1 block text-sm font-medium text-slate-700">
+                <label className={labelClass}>
                     Rule Name
                 </label>
 
@@ -185,13 +191,13 @@ export default function Rules() {
                         ...formData,
                         ruleName: e.target.value
                     })}
-                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                    className={inputClass}
                     placeholder="e.g. High Temperature"
                 />
             </div>
 
             <div>
-                <label className="mb-1 block text-sm font-medium text-slate-700">
+                <label className={labelClass}>
                     Condition Type
                 </label>
 
@@ -201,7 +207,7 @@ export default function Rules() {
                         ...formData,
                         conditionType: e.target.value
                     })}
-                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                    className={inputClass}
                 >
                     <option value="GREATER_THAN">Greater Than</option>
                     <option value="LESS_THAN">Less Than</option>
@@ -211,7 +217,7 @@ export default function Rules() {
 
             {formData.conditionType === 'NO_REPORT' ? (
                 <div>
-                    <label className="mb-1 block text-sm font-medium text-slate-700">
+                    <label className={labelClass}>
                         Duration (seconds)
                     </label>
 
@@ -224,14 +230,14 @@ export default function Rules() {
                             ...formData,
                             durationSeconds: e.target.value
                         })}
-                        className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                        className={inputClass}
                         placeholder="e.g. 30"
                     />
                 </div>
             ) : (
-                <>
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <div>
-                        <label className="mb-1 block text-sm font-medium text-slate-700">
+                        <label className={labelClass}>
                             Field Name
                         </label>
 
@@ -243,13 +249,13 @@ export default function Rules() {
                                 ...formData,
                                 fieldName: e.target.value
                             })}
-                            className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                            className={inputClass}
                             placeholder="temperature"
                         />
                     </div>
 
                     <div>
-                        <label className="mb-1 block text-sm font-medium text-slate-700">
+                        <label className={labelClass}>
                             Threshold
                         </label>
 
@@ -262,15 +268,15 @@ export default function Rules() {
                                 ...formData,
                                 threshold: e.target.value
                             })}
-                            className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                            className={inputClass}
                             placeholder="e.g. 40"
                         />
                     </div>
-                </>
+                </div>
             )}
 
             <div>
-                <label className="mb-1 block text-sm font-medium text-slate-700">
+                <label className={labelClass}>
                     Severity
                 </label>
 
@@ -280,14 +286,14 @@ export default function Rules() {
                         ...formData,
                         severity: e.target.value
                     })}
-                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                    className={inputClass}
                 >
                     <option value="WARNING">Warning</option>
                     <option value="CRITICAL">Critical</option>
                 </select>
             </div>
 
-            <label className="flex items-center gap-2 text-sm text-slate-700">
+            <label className="flex cursor-pointer items-center gap-3 rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-medium text-slate-700">
                 <input
                     type="checkbox"
                     checked={formData.enabled}
@@ -295,7 +301,7 @@ export default function Rules() {
                         ...formData,
                         enabled: e.target.checked
                     })}
-                    className="h-4 w-4"
+                    className="h-4 w-4 rounded border-slate-300 accent-indigo-600"
                 />
                 Enable this rule
             </label>
@@ -304,7 +310,7 @@ export default function Rules() {
 
     // Modal footer
     const renderFormActions = (modalType) => (
-        <div className="flex justify-end gap-3 pt-4">
+        <div className="flex justify-end gap-3 border-t border-slate-100 pt-5">
             <button
                 type="button"
                 disabled={saving}
@@ -319,7 +325,7 @@ export default function Rules() {
                     setFormData(initialFormData)
                     setError('')
                 }}
-                className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+                className="rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 transition hover:bg-slate-50 disabled:opacity-50"
             >
                 Cancel
             </button>
@@ -327,7 +333,7 @@ export default function Rules() {
             <button
                 type="submit"
                 disabled={saving}
-                className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50"
+                className="rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700 focus:outline-none focus:ring-4 focus:ring-indigo-500/30 disabled:opacity-50"
             >
                 {saving
                     ? 'Saving...'
@@ -347,17 +353,12 @@ export default function Rules() {
     }
 
     return (
-        <div className="w-full space-y-6">
-
-            {/* Error message */}
-            {error && (
-                <ErrorBox message={error} />
-            )}
+        <div className="w-full">
 
             {/* Create Rule Modal */}
             {showCreateModal && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-                    <div className="w-full max-w-lg rounded-xl bg-white p-6 shadow-xl">
+                <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-slate-900/50 p-4 backdrop-blur-sm">
+                    <div className="w-full max-w-lg rounded-2xl bg-white p-6 shadow-2xl">
                         <div className="mb-6 flex items-center justify-between">
                             <h2 className="text-xl font-bold text-slate-900">
                                 Create Rule
@@ -367,7 +368,7 @@ export default function Rules() {
                                 type="button"
                                 disabled={saving}
                                 onClick={() => setShowCreateModal(false)}
-                                className="text-2xl text-slate-400 hover:text-slate-700"
+                                className="flex h-8 w-8 items-center justify-center rounded-lg text-2xl leading-none text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
                             >
                                 &times;
                             </button>
@@ -386,8 +387,8 @@ export default function Rules() {
 
             {/* Edit Rule Modal */}
             {showEditModal && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-                    <div className="w-full max-w-lg rounded-xl bg-white p-6 shadow-xl">
+                <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-slate-900/50 p-4 backdrop-blur-sm">
+                    <div className="w-full max-w-lg rounded-2xl bg-white p-6 shadow-2xl">
                         <div className="mb-6 flex items-center justify-between">
                             <h2 className="text-xl font-bold text-slate-900">
                                 Edit Rule
@@ -400,7 +401,7 @@ export default function Rules() {
                                     setShowEditModal(false)
                                     setEditingRuleId(null)
                                 }}
-                                className="text-2xl text-slate-400 hover:text-slate-700"
+                                className="flex h-8 w-8 items-center justify-center rounded-lg text-2xl leading-none text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
                             >
                                 &times;
                             </button>
@@ -418,28 +419,36 @@ export default function Rules() {
             )}
 
             {/* Page Header */}
-            <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-                <PageHeader
-                    title="Rules Management"
-                    subtitle="Configure and monitor device alert conditions."
-                />
-
+            <PageHeader
+                title="Rules Management"
+                subtitle="Configure and monitor device alert conditions."
+            >
                 <button
                     onClick={() => {
                         setFormData(initialFormData)
                         setError('')
                         setShowCreateModal(true)
                     }}
-                    className="rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-700"
+                    className="inline-flex items-center justify-center gap-2 rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700 focus:outline-none focus:ring-4 focus:ring-indigo-500/30"
                 >
-                    + Create Rule
+                    <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5">
+                        <path strokeLinecap="round" strokeLinejoin="round" d="M12 5v14M5 12h14" />
+                    </svg>
+                    Create Rule
                 </button>
-            </div>
+            </PageHeader>
+
+            {/* Error message */}
+            {error && (
+                <div className="mb-6">
+                    <ErrorBox message={error} />
+                </div>
+            )}
 
             {/* Rules Table */}
-            <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-                <div className="border-b border-slate-200 px-6 py-4">
-                    <h2 className="text-lg font-bold text-slate-900">
+            <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+                <div className="border-b border-slate-100 px-6 py-5">
+                    <h2 className="text-lg font-semibold text-slate-900">
                         Configured Rules
                     </h2>
 
@@ -454,34 +463,14 @@ export default function Rules() {
                     <div className="overflow-x-auto">
                         <table className="w-full min-w-[900px] text-left">
                             <thead className="bg-slate-50">
-                            <tr>
-                                <th className="px-6 py-4 text-xs font-semibold uppercase text-slate-500">
-                                    Rule Name
-                                </th>
-
-                                <th className="px-6 py-4 text-xs font-semibold uppercase text-slate-500">
-                                    Event Type
-                                </th>
-
-                                <th className="px-6 py-4 text-xs font-semibold uppercase text-slate-500">
-                                    Condition
-                                </th>
-
-                                <th className="px-6 py-4 text-xs font-semibold uppercase text-slate-500">
-                                    Threshold / Duration
-                                </th>
-
-                                <th className="px-6 py-4 text-xs font-semibold uppercase text-slate-500">
-                                    Severity
-                                </th>
-
-                                <th className="px-6 py-4 text-xs font-semibold uppercase text-slate-500">
-                                    Status
-                                </th>
-
-                                <th className="px-6 py-4 text-xs font-semibold uppercase text-slate-500">
-                                    Actions
-                                </th>
+                            <tr className="border-b border-slate-200">
+                                <th className={thClass}>Rule Name</th>
+                                <th className={thClass}>Event Type</th>
+                                <th className={thClass}>Condition</th>
+                                <th className={thClass}>Threshold / Duration</th>
+                                <th className={thClass}>Severity</th>
+                                <th className={thClass}>Status</th>
+                                <th className={`${thClass} text-right`}>Actions</th>
                             </tr>
                             </thead>
 
@@ -489,14 +478,16 @@ export default function Rules() {
                             {rules.map(rule => (
                                 <tr
                                     key={rule.id}
-                                    className="hover:bg-slate-50"
+                                    className="transition-colors hover:bg-slate-50"
                                 >
                                     <td className="px-6 py-4 text-sm font-semibold text-slate-900">
                                         {rule.ruleName}
                                     </td>
 
-                                    <td className="px-6 py-4 text-sm text-slate-700">
-                                        {rule.eventType}
+                                    <td className="px-6 py-4 text-sm">
+                                        <span className="rounded-md bg-indigo-50 px-2 py-1 text-xs font-medium text-indigo-700">
+                                            {rule.eventType}
+                                        </span>
                                     </td>
 
                                     <td className="px-6 py-4 text-sm text-slate-700">
@@ -504,8 +495,8 @@ export default function Rules() {
 
                                         {rule.fieldName && (
                                             <span className="block text-xs text-slate-400">
-                                                    Field: {rule.fieldName}
-                                                </span>
+                                                Field: {rule.fieldName}
+                                            </span>
                                         )}
                                     </td>
 
@@ -530,11 +521,11 @@ export default function Rules() {
                                     </td>
 
                                     <td className="px-6 py-4">
-                                        <div className="flex items-center gap-2">
+                                        <div className="flex items-center justify-end gap-2">
                                             <button
                                                 type="button"
                                                 onClick={() => openEditModal(rule)}
-                                                className="rounded-lg border border-blue-200 px-3 py-1.5 text-sm font-medium text-blue-600 hover:bg-blue-50"
+                                                className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-indigo-600 transition hover:border-indigo-200 hover:bg-indigo-50"
                                             >
                                                 Edit
                                             </button>
@@ -542,7 +533,7 @@ export default function Rules() {
                                             <button
                                                 type="button"
                                                 onClick={() => handleDeleteRule(rule.id)}
-                                                className="rounded-lg border border-red-200 px-3 py-1.5 text-sm font-medium text-red-600 hover:bg-red-50"
+                                                className="rounded-lg border border-red-200 bg-red-50 px-3 py-1.5 text-xs font-semibold text-red-600 transition hover:bg-red-100"
                                             >
                                                 Delete
                                             </button>
