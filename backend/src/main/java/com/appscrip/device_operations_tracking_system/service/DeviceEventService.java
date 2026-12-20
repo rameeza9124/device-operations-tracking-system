@@ -17,6 +17,7 @@ import java.util.List;
 
 import com.appscrip.device_operations_tracking_system.exception.DuplicateEventException;
 import com.appscrip.device_operations_tracking_system.exception.DeviceNotFoundException;
+import com.appscrip.device_operations_tracking_system.dto.DeviceEventResponseDTO;
 
 
 @Service
@@ -83,6 +84,27 @@ public class DeviceEventService {
                     event
             );
         }
+
+    }
+
+    public List<DeviceEventResponseDTO> getAllEvents() {
+
+        return deviceEventRepository.findAllByOrderByReceivedAtDesc()
+                .stream()
+                .map(event -> {
+                    DeviceEventResponseDTO dto = new DeviceEventResponseDTO();
+
+                    dto.setId(event.getId());
+                    dto.setEventId(event.getEventId());
+                    dto.setDeviceCode(event.getDevice().getDeviceCode());
+                    dto.setEventType(event.getEventType());
+                    dto.setPayload(event.getPayload());
+                    dto.setEventTimestamp(event.getEventTimestamp());
+                    dto.setReceivedAt(event.getReceivedAt());
+
+                    return dto;
+                })
+                .toList();
     }
 
 }

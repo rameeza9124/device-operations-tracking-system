@@ -7,6 +7,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import tools.jackson.core.JacksonException;
+import com.appscrip.device_operations_tracking_system.dto.DeviceEventResponseDTO;
+import java.util.List;
 
 @RestController
 @RequestMapping("/api/events")
@@ -26,5 +28,10 @@ public class DeviceEventController {
 
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body("Event received successfully");
+    }
+
+    @GetMapping
+    public ResponseEntity<List<DeviceEventResponseDTO>> getAllEvents() {
+        return ResponseEntity.ok(deviceEventService.getAllEvents());
     }
 }
