@@ -18,15 +18,18 @@ public class DeviceInactivityScheduler {
     private final DeviceRepository deviceRepository;
     private final RuleRepository ruleRepository;
     private final IncidentService incidentService;
+    private final WebSocketNotificationService webSocketNotificationService;
 
     public DeviceInactivityScheduler(
             DeviceRepository deviceRepository,
             RuleRepository ruleRepository,
-            IncidentService incidentService
+            IncidentService incidentService,
+            WebSocketNotificationService webSocketNotificationService
     ) {
         this.deviceRepository = deviceRepository;
         this.ruleRepository = ruleRepository;
         this.incidentService = incidentService;
+        this.webSocketNotificationService = webSocketNotificationService;
     }
 
     @Scheduled(fixedDelay = 30000)
@@ -53,7 +56,11 @@ public class DeviceInactivityScheduler {
 
                 if (now.isAfter(inactivityLimit)) {
 
-                    device.setStatus("OFFLINE");
+                    if (!"OFFLINE".equals(device.getStatus())) {
+                        device.setStatus("OFFLINE");
+
+                        webSocketNotificationService.sendDeviceUpdate(device);
+                    }
 
                     incidentService.createInactivityIncident(device, rule);
                 }

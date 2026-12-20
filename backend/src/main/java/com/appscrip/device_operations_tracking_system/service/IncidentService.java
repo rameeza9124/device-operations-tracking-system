@@ -17,10 +17,12 @@ public class IncidentService {
 
     private final IncidentRepository incidentRepository;
     private final RuleRepository ruleRepository;
+    private final WebSocketNotificationService webSocketNotificationService;
 
-    public IncidentService(IncidentRepository incidentRepository, RuleRepository ruleRepository) {
+    public IncidentService(IncidentRepository incidentRepository, RuleRepository ruleRepository, WebSocketNotificationService webSocketNotificationService) {
         this.incidentRepository = incidentRepository;
         this.ruleRepository = ruleRepository;
+        this.webSocketNotificationService = webSocketNotificationService;
     }
 
     public IncidentEntity createOrUpdateIncident(
@@ -41,7 +43,13 @@ public class IncidentService {
             incident.setOccurrenceCount(incident.getOccurrenceCount() + 1);
             incident.setUpdatedAt(now);
 
-            return incidentRepository.save(incident);
+            IncidentEntity savedIncident = incidentRepository.save(incident);
+
+            webSocketNotificationService.sendIncidentUpdate(
+                    toResponseDTO(savedIncident)
+            );
+
+            return savedIncident;
         }
 
         IncidentEntity incident = new IncidentEntity();
@@ -56,7 +64,13 @@ public class IncidentService {
         incident.setCreatedAt(now);
         incident.setUpdatedAt(now);
 
-        return incidentRepository.save(incident);
+        IncidentEntity savedIncident = incidentRepository.save(incident);
+
+        webSocketNotificationService.sendIncidentUpdate(
+                toResponseDTO(savedIncident)
+        );
+
+        return savedIncident;
     }
 
     public List<IncidentResponseDTO> getAllIncidents() {
@@ -84,7 +98,12 @@ public class IncidentService {
         incident.setStatus("ACKNOWLEDGED");
         incident.setUpdatedAt(LocalDateTime.now());
 
-        return toResponseDTO(incidentRepository.save(incident));
+        IncidentEntity savedIncident = incidentRepository.save(incident);
+        IncidentResponseDTO dto = toResponseDTO(savedIncident);
+
+        webSocketNotificationService.sendIncidentUpdate(dto);
+
+        return dto;
     }
 
     public IncidentResponseDTO resolveIncident(Long id) {
@@ -101,7 +120,12 @@ public class IncidentService {
         incident.setResolvedAt(now);
         incident.setUpdatedAt(now);
 
-        return toResponseDTO(incidentRepository.save(incident));
+        IncidentEntity savedIncident = incidentRepository.save(incident);
+        IncidentResponseDTO dto = toResponseDTO(savedIncident);
+
+        webSocketNotificationService.sendIncidentUpdate(dto);
+
+        return dto;
     }
 
     public List<IncidentResponseDTO> getIncidentsByStatus(String status) {
@@ -170,7 +194,11 @@ public class IncidentService {
         incident.setCreatedAt(LocalDateTime.now());
         incident.setUpdatedAt(LocalDateTime.now());
 
-        incidentRepository.save(incident);
+        IncidentEntity savedIncident = incidentRepository.save(incident);
+
+        webSocketNotificationService.sendIncidentUpdate(
+                toResponseDTO(savedIncident)
+        );
     }
 
     public void resolveInactivityIncidents(DeviceEntity device) {
@@ -193,7 +221,11 @@ public class IncidentService {
                 incident.setResolvedAt(LocalDateTime.now());
                 incident.setUpdatedAt(LocalDateTime.now());
 
-                incidentRepository.save(incident);
+                IncidentEntity savedIncident = incidentRepository.save(incident);
+
+                webSocketNotificationService.sendIncidentUpdate(
+                        toResponseDTO(savedIncident)
+                );
             }
         }
     }

@@ -1,3 +1,4 @@
+import { connectWebSocket } from '../services/websocketService'
 import { useEffect, useState } from 'react'
 import { getAllDevices } from '../services/deviceService'
 import { getAllIncidents } from '../services/incidentService'
@@ -43,6 +44,53 @@ export default function Dashboard() {
         }
 
         fetchDashboardData()
+    }, [])
+
+    useEffect(() => {
+        const client = connectWebSocket({
+
+            onEvent: (newEvent) => {
+                setEvents((previousEvents) => [
+                    newEvent,
+                    ...previousEvents.filter(
+                        event => event.eventId !== newEvent.eventId
+                    )
+                ])
+            },
+
+            onDeviceUpdate: (updatedDevice) => {
+                setDevices((previousDevices) =>
+                    previousDevices.map(device =>
+                        device.id === updatedDevice.id
+                            ? updatedDevice
+                            : device
+                    )
+                )
+            },
+
+            onIncidentUpdate: (updatedIncident) => {
+                setIncidents((previousIncidents) => {
+                    const exists = previousIncidents.some(
+                        incident =>
+                            incident.incidentId === updatedIncident.incidentId
+                    )
+
+                    if (exists) {
+                        return previousIncidents.map(incident =>
+                            incident.incidentId === updatedIncident.incidentId
+                                ? updatedIncident
+                                : incident
+                        )
+                    }
+
+                    return [updatedIncident, ...previousIncidents]
+                })
+            }
+        })
+
+        return () => {
+            client.deactivate()
+        }
     }, [])
 
     const totalDevices = devices.length

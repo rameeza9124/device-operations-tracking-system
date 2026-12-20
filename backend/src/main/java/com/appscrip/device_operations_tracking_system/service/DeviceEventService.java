@@ -19,7 +19,6 @@ import com.appscrip.device_operations_tracking_system.exception.DuplicateEventEx
 import com.appscrip.device_operations_tracking_system.exception.DeviceNotFoundException;
 import com.appscrip.device_operations_tracking_system.dto.DeviceEventResponseDTO;
 
-
 @Service
 public class DeviceEventService {
     private final DeviceEventRepository deviceEventRepository;
@@ -27,17 +26,20 @@ public class DeviceEventService {
     private final ObjectMapper objectMapper;
     private final RuleEvaluationService ruleEvaluationService;
     private final IncidentService incidentService;
+    private final WebSocketNotificationService webSocketNotificationService;
 
     public DeviceEventService(
 
             DeviceEventRepository deviceEventRepository,
             DeviceRepository deviceRepository, ObjectMapper objectMapper,
-            RuleEvaluationService ruleEvaluationService, IncidentService incidentService) {
+            RuleEvaluationService ruleEvaluationService, IncidentService incidentService,
+            WebSocketNotificationService webSocketNotificationService) {
         this.deviceEventRepository = deviceEventRepository;
         this.deviceRepository = deviceRepository;
         this.objectMapper = objectMapper;
         this.ruleEvaluationService = ruleEvaluationService;
         this.incidentService = incidentService;
+        this.webSocketNotificationService = webSocketNotificationService;
     }
     @Transactional
     public void receiveEvent(DeviceEventRequest request) throws JacksonException {
@@ -71,6 +73,7 @@ public class DeviceEventService {
         incidentService.resolveInactivityIncidents(device);
 
         deviceRepository.save(device);
+        webSocketNotificationService.sendDeviceUpdate(device);
 
         List<RuleEntity> triggeredRules =
                 ruleEvaluationService.evaluateRules(
@@ -84,6 +87,18 @@ public class DeviceEventService {
                     event
             );
         }
+
+        DeviceEventResponseDTO eventDTO = new DeviceEventResponseDTO();
+
+        eventDTO.setId(event.getId());
+        eventDTO.setEventId(event.getEventId());
+        eventDTO.setDeviceCode(device.getDeviceCode());
+        eventDTO.setEventType(event.getEventType());
+        eventDTO.setPayload(event.getPayload());
+        eventDTO.setEventTimestamp(event.getEventTimestamp());
+        eventDTO.setReceivedAt(event.getReceivedAt());
+
+        webSocketNotificationService.sendEvent(eventDTO);
 
     }
 
