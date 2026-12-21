@@ -1,5 +1,5 @@
 import { useLocation } from 'react-router-dom'
-import { useBackendConnection } from '../context/BackendConnectionContext'
+import useBackendConnection from '../context/useBackendConnection'
 
 const pageTitles = {
     '/': 'Dashboard',

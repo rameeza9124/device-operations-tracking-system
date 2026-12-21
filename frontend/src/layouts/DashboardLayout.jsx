@@ -1,8 +1,7 @@
 import { Outlet } from 'react-router-dom'
 import Sidebar from '../components/Sidebar'
 import Topbar from '../components/Topbar'
-import { BackendConnectionProvider } from '../context/BackendConnectionContext'
-
+import BackendConnectionProvider from '../context/BackendConnectionProvider'
 export default function DashboardLayout() {
     return (
         <BackendConnectionProvider>

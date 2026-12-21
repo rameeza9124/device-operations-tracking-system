@@ -1,10 +1,11 @@
-import { useEffect, useState } from 'react'
+
+import { useEffect, useMemo, useState } from 'react'
 import { getAllDevices } from '../services/deviceService'
 import { getAllIncidents } from '../services/incidentService'
 import { getAllEvents } from '../services/eventService'
 import Badge from '../components/Badge'
 import { Loading, EmptyState, PageHeader } from '../components/Feedback.jsx'
-import { useBackendConnection } from '../context/BackendConnectionContext'
+import useBackendConnection from '../context/useBackendConnection'
 
 const icon = (d) => (
     <svg className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.8">
@@ -19,16 +20,18 @@ const thClass = 'px-4 py-3 text-xs font-semibold uppercase tracking-wider text-s
 export default function Dashboard() {
     const {
         backendConnected,
-        eventUpdate,
-        deviceUpdate,
-        incidentUpdate
+        eventUpdates,
+        deviceUpdates,
+        incidentUpdates
     } = useBackendConnection()
+
     const [devices, setDevices] = useState([])
     const [incidents, setIncidents] = useState([])
     const [events, setEvents] = useState([])
     const [loading, setLoading] = useState(true)
     const [error, setError] = useState('')
 
+    // Initial dashboard data
     useEffect(() => {
         const fetchDashboardData = async () => {
             try {
@@ -52,53 +55,9 @@ export default function Dashboard() {
         fetchDashboardData()
     }, [])
 
-    // Handle incoming event updates
+    // Refresh dashboard when backend reconnects
     useEffect(() => {
-        if (!eventUpdate) return
-
-        setEvents(previous => [
-            eventUpdate,
-            ...previous.filter(event => event.eventId !== eventUpdate.eventId)
-        ])
-    }, [eventUpdate])
-
-// Handle incoming device updates
-    useEffect(() => {
-        if (!deviceUpdate) return
-
-        setDevices(previous =>
-            previous.map(device =>
-                device.id === deviceUpdate.id ? deviceUpdate : device
-            )
-        )
-    }, [deviceUpdate])
-
-// Handle incoming incident updates
-    useEffect(() => {
-        if (!incidentUpdate) return
-
-        setIncidents(previous => {
-            const exists = previous.some(
-                incident => incident.incidentId === incidentUpdate.incidentId
-            )
-
-            if (exists) {
-                return previous.map(incident =>
-                    incident.incidentId === incidentUpdate.incidentId
-                        ? incidentUpdate
-                        : incident
-                )
-            }
-
-            return [incidentUpdate, ...previous]
-        })
-    }, [incidentUpdate])
-
-    useEffect(() => {
-        if (!backendConnected) {
-            setError('Backend connection lost. Waiting for reconnection...')
-            return
-        }
+        if (!backendConnected) return
 
         const refreshDashboard = async () => {
             try {
@@ -121,86 +80,55 @@ export default function Dashboard() {
         refreshDashboard()
     }, [backendConnected])
 
-    // useEffect(() => {
-    //     const client = connectWebSocket({
-    //
-    //         onEvent: (newEvent) => {
-    //             setEvents((previousEvents) => [
-    //                 newEvent,
-    //                 ...previousEvents.filter(
-    //                     event => event.eventId !== newEvent.eventId
-    //                 )
-    //             ])
-    //         },
-    //
-    //         onDeviceUpdate: (updatedDevice) => {
-    //             setDevices((previousDevices) =>
-    //                 previousDevices.map(device =>
-    //                     device.id === updatedDevice.id
-    //                         ? updatedDevice
-    //                         : device
-    //                 )
-    //             )
-    //         },
-    //
-    //         onIncidentUpdate: (updatedIncident) => {
-    //             setIncidents((previousIncidents) => {
-    //                 const exists = previousIncidents.some(
-    //                     incident =>
-    //                         incident.incidentId === updatedIncident.incidentId
-    //                 )
-    //
-    //                 if (exists) {
-    //                     return previousIncidents.map(incident =>
-    //                         incident.incidentId === updatedIncident.incidentId
-    //                             ? updatedIncident
-    //                             : incident
-    //                     )
-    //                 }
-    //
-    //                 return [updatedIncident, ...previousIncidents]
-    //             })
-    //         },
-    //
-    //         onConnectionChange: async (connected) => {
-    //             setBackendConnected(connected)
-    //
-    //             if (!connected) {
-    //                 setError('Backend connection lost. Waiting for reconnection...')
-    //                 return
-    //             }
-    //
-    //             try {
-    //                 const [deviceData, incidentData, eventData] = await Promise.all([
-    //                     getAllDevices(),
-    //                     getAllIncidents(),
-    //                     getAllEvents()
-    //                 ])
-    //
-    //                 setDevices(deviceData)
-    //                 setIncidents(incidentData)
-    //                 setEvents(eventData)
-    //                 setError('')
-    //             } catch (err) {
-    //                 console.error('Dashboard refresh failed:', err)
-    //                 setError('Unable to refresh dashboard data. Backend may be unavailable.')
-    //             }
-    //         }
-    //     })
-    //
-    //     return () => {
-    //         client.deactivate()
-    //     }
-    // }, [])
+    // Merge API events with live WebSocket events
+    const displayedEvents = useMemo(() => {
+        const merged = [...eventUpdates, ...events]
 
-    const totalDevices = devices.length
-    const onlineDevices = devices.filter(
+        return merged.filter((event, index, array) =>
+            array.findIndex(item =>
+                (item.eventId ?? item.id) === (event.eventId ?? event.id)
+            ) === index
+        )
+    }, [events, eventUpdates])
+
+    // Apply the latest WebSocket device updates
+    const displayedDevices = useMemo(() => {
+        const latestUpdates = new Map()
+
+        deviceUpdates.forEach(device => {
+            if (!latestUpdates.has(device.id)) {
+                latestUpdates.set(device.id, device)
+            }
+        })
+
+        return devices.map(device =>
+            latestUpdates.get(device.id) ?? device
+        )
+    }, [devices, deviceUpdates])
+
+    // Merge API incidents with live WebSocket incidents
+    const displayedIncidents = useMemo(() => {
+        const merged = [...incidentUpdates, ...incidents]
+
+        return merged.filter((incident, index, array) =>
+            array.findIndex(item =>
+                item.incidentId === incident.incidentId
+            ) === index
+        )
+    }, [incidents, incidentUpdates])
+
+    // Dashboard statistics
+    const totalDevices = displayedDevices.length
+
+    const onlineDevices = displayedDevices.filter(
         device => device.status === 'ONLINE'
     ).length
-    const offlineDevices = devices.filter(
+
+    const offlineDevices = displayedDevices.filter(
         device => device.status === 'OFFLINE'
     ).length
-    const openIncidents = incidents.filter(
+
+    const openIncidents = displayedIncidents.filter(
         incident => incident.status === 'OPEN'
     ).length
 
@@ -243,8 +171,12 @@ export default function Dashboard() {
         ? (offlineDevices / totalDevices) * 100
         : 0
 
-    const recentEvents = events.slice(0, 5)
-    const recentIncidents = incidents.slice(0, 5)
+    const recentEvents = displayedEvents.slice(0, 5)
+    const recentIncidents = displayedIncidents.slice(0, 5)
+
+    const displayError = !backendConnected
+        ? 'Backend connection lost. Waiting for reconnection...'
+        : error
 
     if (loading) return <Loading label="Loading dashboard..." />
 
@@ -256,14 +188,14 @@ export default function Dashboard() {
                 title="Operations Overview"
                 subtitle="Monitor your devices and system activity."
             />
-            {error && (
+
+            {displayError && (
                 <div className="rounded-xl border border-red-200 bg-red-50 px-5 py-4">
                     <p className="font-semibold text-red-800">
                         Unable to load dashboard data
                     </p>
                     <p className="mt-1 text-sm text-red-700">
-                        The backend may be unavailable. The dashboard will retry
-                        automatically when the connection is restored.
+                        {displayError}
                     </p>
                 </div>
             )}
@@ -300,7 +232,9 @@ export default function Dashboard() {
                     <h2 className="text-lg font-semibold text-slate-900">
                         Device Status Overview
                     </h2>
-                    <span className="text-sm text-slate-500">{totalDevices} devices total</span>
+                    <span className="text-sm text-slate-500">
+                        {totalDevices} devices total
+                    </span>
                 </div>
 
                 <div className="space-y-5">
@@ -347,8 +281,12 @@ export default function Dashboard() {
             {/* Recent Events */}
             <div className="w-full min-w-0 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
                 <div className="border-b border-slate-100 px-6 py-5">
-                    <h2 className="text-lg font-semibold text-slate-900">Recent Events</h2>
-                    <p className="text-sm text-slate-500">Latest activity reported by your devices</p>
+                    <h2 className="text-lg font-semibold text-slate-900">
+                        Recent Events
+                    </h2>
+                    <p className="text-sm text-slate-500">
+                        Latest activity reported by your devices
+                    </p>
                 </div>
 
                 <div className="w-full overflow-x-auto">
@@ -366,16 +304,16 @@ export default function Dashboard() {
                         {recentEvents.length > 0 ? (
                             recentEvents.map((event) => (
                                 <tr
-                                    key={event.id}
+                                    key={event.eventId ?? event.id}
                                     className="text-sm transition-colors hover:bg-slate-50"
                                 >
                                     <td className="px-4 py-4 font-medium text-slate-800 break-words">
                                         {event.deviceCode}
                                     </td>
                                     <td className="px-4 py-4 text-slate-700 break-words">
-                                        <span className="rounded-md bg-indigo-50 px-2 py-1 text-xs font-medium text-indigo-700">
-                                            {event.eventType}
-                                        </span>
+                                            <span className="rounded-md bg-indigo-50 px-2 py-1 text-xs font-medium text-indigo-700">
+                                                {event.eventType}
+                                            </span>
                                     </td>
                                     <td className="px-4 py-4 break-all">
                                         <code className="rounded bg-slate-100 px-1.5 py-0.5 text-xs text-slate-700">
@@ -402,8 +340,12 @@ export default function Dashboard() {
             {/* Recent Incidents */}
             <div className="w-full min-w-0 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
                 <div className="border-b border-slate-100 px-6 py-5">
-                    <h2 className="text-lg font-semibold text-slate-900">Recent Incidents</h2>
-                    <p className="text-sm text-slate-500">Issues that need attention</p>
+                    <h2 className="text-lg font-semibold text-slate-900">
+                        Recent Incidents
+                    </h2>
+                    <p className="text-sm text-slate-500">
+                        Issues that need attention
+                    </p>
                 </div>
 
                 <div className="w-full overflow-x-auto">
@@ -461,4 +403,3 @@ export default function Dashboard() {
         </div>
     )
 }
-
