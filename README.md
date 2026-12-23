@@ -4,6 +4,16 @@ A real-time device monitoring and incident management system built using Java, S
 
 The application monitors connected devices, collects telemetry events, evaluates configurable monitoring rules, generates incidents, and updates the dashboard in real time.
 
+## Live Demo
+
+The application is deployed using Render and TiDB Cloud.
+
+- **Frontend Dashboard:** https://device-operations-frontend.onrender.com
+- **Backend API:** https://device-operations-tracking-system.onrender.com/Auth
+- **Database:** TiDB Cloud (managed MySQL-compatible database)
+
+**Deployment Note:** The backend currently uses Render's free tier. After periods of inactivity, the service may enter a sleep state and experience cold-start delays when receiving new requests.
+
 ## Features
 
 ### Device Management
@@ -263,13 +273,17 @@ See [Testing Documentation](docs/TESTING.md) for the validation procedure.
 - [Setup Guide](docs/SETUP.md)
 - [API Documentation](docs/API_DOCUMENTATION.md)
 - [Testing Guide](docs/TESTING.md)
+- [Production Deployment Plan](docs/PRODUCTION_DEPLOYMENT.md)
 
-## Current Development Configuration
 
-The current implementation uses local development URLs for the frontend, backend, WebSocket connection, and simulator.
+## Deployment Status
 
-Production deployment requires configurable service URLs, production CORS settings, secure database credentials, and appropriate access controls.
+The application is deployed with a React frontend hosted on Render, a Spring Boot backend hosted on Render, and a managed TiDB Cloud database.
+
+The deployed environment supports REST API communication, WebSocket-based real-time updates, telemetry ingestion, rule evaluation, and incident management.
+
+For known deployment limitations and proposed production improvements, see [Production Deployment Plan](docs/PRODUCTION_DEPLOYMENT.md).
 
 ## License
 
-This project was developed as a device operations tracking and monitoring system assignment.
+This project is developed as a device operations tracking and real-time incident management system.

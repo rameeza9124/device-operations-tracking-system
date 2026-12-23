@@ -10,8 +10,8 @@ import java.net.http.HttpResponse;
 
 public class DeviceApiClient {
 
-    private static final String API_URL = "http://localhost:8080/api/events";
-
+    private static final String API_URL =
+            "https://device-operations-tracking-system.onrender.com/api/events";
     private final HttpClient httpClient;
     private final ObjectMapper objectMapper;
 
